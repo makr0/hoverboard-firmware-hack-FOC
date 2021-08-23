@@ -25,6 +25,7 @@ extern I2C_HandleTypeDef hi2c2;
 extern DMA_HandleTypeDef hdma_i2c2_rx;
 extern DMA_HandleTypeDef hdma_i2c2_tx;
 extern int16_t curDC_max;
+extern int16_t curDC_max_driving;
 
 
 extern uint8_t usart_rx_dma_buffer[255];
@@ -500,6 +501,7 @@ void AppExecuteCommand()
       rtP_Left.i_max = ((value / 2) * A2BIT_CONV) << 4;        // fixdt(1,16,4)
       rtP_Right.i_max = rtP_Left.i_max;
       curDC_max = ((value +2) * A2BIT_CONV);
+      curDC_max_driving = curDC_max;
     }
   }
 
@@ -564,12 +566,12 @@ void sendPanel(int panel)
       "add_text(11,0,large,R,Limiter,245,240,245,)\n"
       "add_text(0,5,xlarge,R,###,245,240,245,A)\n"
       "add_text(1,5,xlarge,L,A,245,240,245,)\n"
-      "add_text(2,4,xlarge,R,###,245,240,245,S)\n"
+      "add_text(2,4,xlarge,R,###,245,240,245,s)\n"
       "add_text(3,4,large,L,km/h,245,240,245,)\n"
-      "add_text(3,5,xlarge,R,###,245,240,245,W)\n"
-      "add_text(4,5,large,L,Wh,245,240,245,)\n"
-      "add_text(2,0,large,R,0,245,240,245,d)\n"
-      "add_text(3,0,medium,L,m,245,240,245,)\n"
+      "add_text(5,4,xlarge,R,###,245,240,245,W)\n"
+      "add_text(6,4,large,L,W,245,240,245,)\n"
+      "add_text(2,0,large,R,0,245,240,245,S)\n"
+      "add_text(3,0,medium,L,rpm,245,240,245,)\n"
       "add_text(2,2,xlarge,R,###,245,240,245,c)\n"
       "add_text(3,2,xlarge,L,V,245,240,245,)\n"
       "add_text(7,5,xlarge,L,###,255,53,47,R)\n"
@@ -582,7 +584,7 @@ void sendPanel(int panel)
       "add_button(9,3,29,!maxRPM230.,)\n"
       "add_button(7,3,27,!maxRPM150.,)\n"
       "add_button(8,2,17,!maxRPM500.,)\n"
-      "add_switch(11,1,3,!ctrlM2.,!ctrlM3.,0,1)\n"
+      "add_switch(11,1,3,!ctrlM2.,!ctrlM3.,0,0)\n"
       "add_slider(4,0,2,0,100,40,!maxCur,.,0)\n"
       "add_led(9,1,2,O,0,0,0)\n"
       "add_gauge(0,0,3,0,50,0,A,0,50,0,0)\n"
