@@ -33,13 +33,14 @@ extern ExtY rtY_Right;                  /* External outputs */
 extern int16_t batVoltage;              // global variable for battery voltage
 
 
-void Energycounters_Init(uint16_t c) {
-  EnergyCounters.calls_per_second = c;
+void Energycounters_Init() {
+  EnergyCounters.last_tick = HAL_GetTick();
   EnergyCounters.n=0;
   EnergyCounters.Ah=0;
   EnergyCounters.Wh=0;
   EnergyCounters.distance=0;
-  EnergyCounters.i_Ah=0;
+  EnergyCounters.i_Ampere=0;
+  EnergyCounters.i_Volts = 0;
   EnergyCounters.i_nmot=0;
   EnergyCounters.wheel_circumfence = WHEEL_CIRCUMFENCE;
 }
@@ -47,20 +48,20 @@ void Energycounters_Init(uint16_t c) {
 // Integration step
 void Energycounters_Step(void) {
   EnergyCounters.n++;
-  EnergyCounters.i_Ah += (ABS(curR_DC) + ABS(curL_DC)) / A2BIT_CONV;
-  uint32_t sum = (ABS(rtY_Right.n_mot) + ABS(rtY_Left.n_mot));
-  EnergyCounters.i_nmot += sum;
-  if(EnergyCounters.n == EnergyCounters.calls_per_second ) {
-    float rpm_last_second = (float)EnergyCounters.i_nmot / 2.0 / (float)EnergyCounters.calls_per_second;
-    float rotations = rpm_last_second / 6.0;
-    EnergyCounters.distance += (uint32_t)rotations * (float)EnergyCounters.wheel_circumfence / 10.0;
-
-    float average_Ampere_last_second = EnergyCounters.i_Ah / (float)EnergyCounters.calls_per_second;
-
+  EnergyCounters.i_Ampere += ((ABS(curR_DC) + ABS(curL_DC)) / A2BIT_CONV);
+  EnergyCounters.i_Volts += (batVoltage * BAT_CALIB_REAL_VOLTAGE / BAT_CALIB_ADC);
+  uint32_t currentTick = HAL_GetTick();
+  if(EnergyCounters.last_tick + 1000 >= currentTick) {
+    // one second has elapsed
+    EnergyCounters.last_tick = currentTick;
+    float average_Ampere_last_second = EnergyCounters.i_Ampere / (float)EnergyCounters.n;
+    EnergyCounters.Volts = EnergyCounters.i_Volts / (float)EnergyCounters.n;
     EnergyCounters.Ah += average_Ampere_last_second / 3600.0;
-    EnergyCounters.Wh = (batVoltage * BAT_CALIB_REAL_VOLTAGE / BAT_CALIB_ADC) * EnergyCounters.Ah;
-    EnergyCounters.i_Ah=0;
+
+    EnergyCounters.Watts = EnergyCounters.Volts * average_Ampere_last_second;
+    EnergyCounters.Wh =  EnergyCounters.Volts * EnergyCounters.Ah;
+    EnergyCounters.i_Ampere=0;
+    EnergyCounters.i_Volts = 0;
     EnergyCounters.n=0;
-    EnergyCounters.i_nmot=0;
   }
 }

@@ -107,7 +107,7 @@ void SendTelemetry() {
         "*T%i*" // board Temperature
         "*C%i"  // max current
         "*M%i*" // Control Type 0 = Commutation , 1 = Sinusoidal, 2 = FOC
-        "*m%i*"
+        "*m%i*" // control mode
         "*P%li"
         "*I%li"
         "*D%li", 
@@ -134,14 +134,13 @@ void SendTelemetry() {
         adc_buffer.l_rx2,
         cmd1
       );
-     } else if(telemetryTimer%4 == 0) {
+     } else if(telemetryTimer%3 == 0) {
       sprintf((char *)(uintptr_t)uart_buf,
         "*OR%iG0B0*" // Are we in Overdrive? ( is input > FIELD_WEAK_LO and speed > n_fieldWeakAuthLo) sent as RGB values
         "*E%ld*"  // Ah
-        "*d%ld*"  // distance (m)
-        "*W%ld*"  // Wh
-        "*t%ld*"  // current telemetryTimer
-        "*S%i*" // average speed in km/h 
+        "*W%ld*"  // Power in Watt
+        "*S%ld*"  // rpm
+        "*s%ld*" // average speed in km/h 
         "\n",
 
         (
@@ -151,10 +150,10 @@ void SendTelemetry() {
                                   )
         )  << 8 ,
         (uint32_t)(EnergyCounters.Ah * 1000.0),
-        (uint32_t)(EnergyCounters.distance / (float)1000.0),
-        (uint32_t)(EnergyCounters.Wh * 1.0),
-        telemetryTimer,
-        0.1885 * speedAvg * (WHEEL_CIRCUMFENCE/1000/3.141) // speed(kmh) = 0.1885 * Wheel RPM * diameter of the tire(m) => quelle: internet (https://www.electrical4u.net/calculator/rpm-to-kmph-kmps-conversion-calculator/)
+        (uint32_t)(EnergyCounters.Watts * 1.0),
+        speedAvg,
+        //speedAvg
+        (uint32_t)( ((float)speedAvg * (WHEEL_CIRCUMFENCE/3.1415)) / 16667) // speed(kmh) = speed(mm per minute) / 16667 
       );
     }
     consoleLog(uart_buf);

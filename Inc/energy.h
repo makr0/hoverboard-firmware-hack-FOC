@@ -24,19 +24,23 @@
 #include <stdint.h>
 
 typedef struct{
-  uint16_t calls_per_second; // how many times per second this structure is updated 
+  uint32_t last_tick; // tick count when last called
   uint32_t n;             // elapsed calls, reset once per second
   float   Ah;          // Ampere Hours, updated once per second
   float   Wh;          // Watt Hours (depends on Voltage), updated once per second
+  float Watts;         // Power in Watts (average over one Second)
+  float Volts;         // Average Voltage over last Second
   uint32_t  distance;     // distance driven (mm) 32bit is long enough for 4000km
-  float i_Ah;          // for integration of current
+  float rotations;  // rotation since powerup
+  float i_Ampere;          // for integration of current
+  float i_Volts;       // for integration of Voltage
   uint32_t i_nmot;        // for integration of distance
   uint16_t wheel_circumfence; // in mm
   
 } EnergyCounters_struct;
 
 // Initialization Functions
-void Energycounters_Init(uint16_t c);
+void Energycounters_Init();
 
 // Integration step
 void Energycounters_Step(void);
