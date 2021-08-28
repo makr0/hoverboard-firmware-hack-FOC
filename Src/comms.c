@@ -108,9 +108,9 @@ void SendTelemetry() {
         "*C%i"  // max current
         "*M%i*" // Control Type 0 = Commutation , 1 = Sinusoidal, 2 = FOC
         "*m%i*" // control mode
-        "*P%li"
-        "*I%li"
-        "*D%li", 
+        "*P%li" // speed PID-controller P value
+        "*I%li" // speed PID-controller I value
+        "*D%li", // speed PID-controller D value
         adc_buffer.batt1,
         (int16_t)board_temp_deg_c / 10, //board temperature
         curDC_max / A2BIT_CONV,
@@ -126,20 +126,20 @@ void SendTelemetry() {
         "*c%i*" // cell voltage
         "*A%i*" // sum of motor currents
         "*i%i*" // input cmd
-        "*I%i" // cmd1
+        "*J%i" // cmd1
         "\n",
         (batVoltage * BAT_CALIB_REAL_VOLTAGE / BAT_CALIB_ADC) / 100, 
         (batVoltage * BAT_CALIB_REAL_VOLTAGE / BAT_CALIB_ADC) / (BAT_CELLS), 
         (ABS(curR_DC) + ABS(curL_DC)) / A2BIT_CONV, 
         adc_buffer.l_rx2,
-        cmd1
+        cmd2
       );
      } else if(telemetryTimer%3 == 0) {
       sprintf((char *)(uintptr_t)uart_buf,
         "*OR%iG0B0*" // Are we in Overdrive? ( is input > FIELD_WEAK_LO and speed > n_fieldWeakAuthLo) sent as RGB values
         "*E%ld*"  // Ah
         "*W%ld*"  // Power in Watt
-        "*S%ld*"  // rpm
+        "*S%d*"  // rpm
         "*s%ld*" // average speed in km/h 
         "\n",
 
@@ -150,7 +150,7 @@ void SendTelemetry() {
                                   )
         )  << 8 ,
         (uint32_t)(EnergyCounters.Ah * 1000.0),
-        (uint32_t)(EnergyCounters.Watts / 100.0),
+        (uint32_t)(EnergyCounters.Watts / 100),
         speedAvg,
         (uint32_t)( ((float)speedAvg * (WHEEL_CIRCUMFENCE/3.1415)) / 16667) // speed(kmh) = speed(mm per minute) / 16667 
       );

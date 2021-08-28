@@ -500,7 +500,7 @@ void AppExecuteCommand()
     if (value >= 0 && value <= 100) {
       rtP_Left.i_max = ((value / 2) * A2BIT_CONV) << 4;        // fixdt(1,16,4)
       rtP_Right.i_max = rtP_Left.i_max;
-      curDC_max = ((value +2) * A2BIT_CONV);
+      curDC_max = ((value +2) * A2BIT_CONV) * 2;
       curDC_max_driving = curDC_max;
     }
   }
@@ -565,10 +565,10 @@ void sendPanel(int panel)
       "add_text(11,0,large,R,Limiter,245,240,245,)\n"
       "add_text(0,5,xlarge,R,###,245,240,245,A)\n"
       "add_text(1,5,xlarge,L,A,245,240,245,)\n"
-      "add_text(2,4,xlarge,R,###,245,240,245,s)\n"
-      "add_text(3,4,large,L,km/h,245,240,245,)\n"
-      "add_text(5,4,xlarge,R,###,245,240,245,W)\n"
-      "add_text(6,4,large,L,W,245,240,245,)\n"
+      "add_text(2,5,xlarge,R,###,245,240,245,s)\n"
+      "add_text(3,5,large,L,km/h,245,240,245,)\n"
+      "add_text(5,5,xlarge,R,###,245,240,245,W)\n"
+      "add_text(6,5,large,L,W,245,240,245,)\n"
       "add_text(2,0,large,R,0,245,240,245,S)\n"
       "add_text(3,0,medium,L,rpm,245,240,245,)\n"
       "add_text(2,2,xlarge,R,###,245,240,245,c)\n"
@@ -586,10 +586,11 @@ void sendPanel(int panel)
       "add_button(7,3,27,!maxRPM150.,)\n"
       "add_button(8,2,17,!maxRPM500.,)\n"
       "add_switch(11,1,3,!ctrlM2.,!ctrlM3.,0,0)\n"
-      "add_slider(4,0,2,0,100,40,!maxCur,.,0)\n"
+      "add_slider(4,0,2,0,100,40,!maxCur,.,1)\n"
       "add_led(9,1,2,O,0,0,0)\n"
       "add_gauge(0,0,3,0,50,0,A,0,50,0,0)\n"
       "add_gauge(1,1,5,330,420,412,c,3.3v,4.2v,9,2)\n"
+      "add_gauge(1,4,5,0,1500,0,J,,,0,0)\n"
       "add_gauge(1,3,4,0,3000,0,W,0,3000,0,0)\n"
       "set_panel_notes(-,,,)\n";
     consoleLog(uart_buf);
