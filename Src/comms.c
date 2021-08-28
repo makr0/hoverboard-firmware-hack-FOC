@@ -128,7 +128,7 @@ void SendTelemetry() {
         "*i%i*" // input cmd
         "*I%i" // cmd1
         "\n",
-        (batVoltage * BAT_CALIB_REAL_VOLTAGE / BAT_CALIB_ADC), 
+        (batVoltage * BAT_CALIB_REAL_VOLTAGE / BAT_CALIB_ADC) / 100, 
         (batVoltage * BAT_CALIB_REAL_VOLTAGE / BAT_CALIB_ADC) / (BAT_CELLS), 
         (ABS(curR_DC) + ABS(curL_DC)) / A2BIT_CONV, 
         adc_buffer.l_rx2,
@@ -150,9 +150,8 @@ void SendTelemetry() {
                                   )
         )  << 8 ,
         (uint32_t)(EnergyCounters.Ah * 1000.0),
-        (uint32_t)(EnergyCounters.Watts * 1.0),
+        (uint32_t)(EnergyCounters.Watts / 100.0),
         speedAvg,
-        //speedAvg
         (uint32_t)( ((float)speedAvg * (WHEEL_CIRCUMFENCE/3.1415)) / 16667) // speed(kmh) = speed(mm per minute) / 16667 
       );
     }

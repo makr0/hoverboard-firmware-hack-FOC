@@ -557,7 +557,6 @@ void sendPanel(int panel)
                      "add_button(2,3,23,!panel4.,)\n"
                      "add_text(3,3,xlarge,L,Tacho2,255,255,255,)\n";
     consoleLog(uart_buf);
-    sendNewValue("add_text(0,4,large,L,%s,255,255,255,)\n",PARAM_MAX);
   }
   if (panel == 1) // Tacho
   {
@@ -574,6 +573,8 @@ void sendPanel(int panel)
       "add_text(3,0,medium,L,rpm,245,240,245,)\n"
       "add_text(2,2,xlarge,R,###,245,240,245,c)\n"
       "add_text(3,2,xlarge,L,V,245,240,245,)\n"
+      "add_text(4,2,xlarge,R,###,245,240,245,V)\n"
+      "add_text(5,2,xlarge,L,V,245,240,245,)\n"
       "add_text(7,5,xlarge,L,###,255,53,47,R)\n"
       "add_text(8,0,xlarge,L,###,245,240,245,C)\n"
       "add_text(9,0,xlarge,L,A,245,240,245,)\n"
@@ -589,7 +590,7 @@ void sendPanel(int panel)
       "add_led(9,1,2,O,0,0,0)\n"
       "add_gauge(0,0,3,0,50,0,A,0,50,0,0)\n"
       "add_gauge(1,1,5,330,420,412,c,3.3v,4.2v,9,2)\n"
-      "add_gauge(1,3,4,0,40,0,S,0,40,0,0)\n"
+      "add_gauge(1,3,4,0,3000,0,W,0,3000,0,0)\n"
       "set_panel_notes(-,,,)\n";
     consoleLog(uart_buf);
   }
