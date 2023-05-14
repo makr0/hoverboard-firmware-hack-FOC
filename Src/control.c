@@ -497,11 +497,11 @@ void AppExecuteCommand()
   if (strStartsWith("!maxCur", usart_rx_dma_buffer))
   {
     int16_t value = atoi(usart_rx_dma_buffer + strlen("!maxCur"));
-    if (value >= 0 && value <= 100) {
-      rtP_Left.i_max = ((value / 2) * A2BIT_CONV) << 4;        // fixdt(1,16,4)
-      rtP_Right.i_max = rtP_Left.i_max;
-      curDC_max = ((value +2) * A2BIT_CONV);
+    if (value >= 0 && value <= 1000) {
+      curDC_max = (value * A2BIT_CONV);
       curDC_max_driving = curDC_max;
+      rtP_Left.i_max = curDC_max_driving;
+      rtP_Right.i_max = rtP_Left.i_max;
     }
   }
 
@@ -585,7 +585,7 @@ void sendPanel(int panel)
       "add_button(7,3,27,!maxRPM150.,)\n"
       "add_button(8,2,17,!maxRPM500.,)\n"
       "add_switch(11,1,3,!ctrlM2.,!ctrlM3.,0,0)\n"
-      "add_slider(4,0,2,0,100,40,!maxCur,.,0)\n"
+      "add_slider(4,0,2,0,1000,500,!maxCur,.,1)\n"
       "add_led(9,1,2,O,0,0,0)\n"
       "add_gauge(0,0,3,0,50,0,A,0,50,0,0)\n"
       "add_gauge(1,1,5,330,420,412,c,3.3v,4.2v,9,2)\n"
