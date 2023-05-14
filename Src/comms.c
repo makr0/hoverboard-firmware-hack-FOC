@@ -97,6 +97,7 @@ extern int16_t cmd2;                    // speed input
 extern EnergyCounters_struct EnergyCounters;
 extern uint8_t BAT_CELLS;
 extern int16_t curDC_max;
+extern int16_t curDC_max_driving;
 
 
 void SendTelemetry() {
@@ -113,7 +114,7 @@ void SendTelemetry() {
         "*D%li", // speed PID-controller D value
         adc_buffer.batt1,
         (int16_t)board_temp_deg_c / 10, //board temperature
-        curDC_max / A2BIT_CONV,
+        curDC_max_driving / A2BIT_CONV,
         rtP_Right.z_ctrlTypSel,         // control type
         rtU_Right.z_ctrlModReq,          // control mode
         (uint32_t)(((float)FastPID__p / PARAM_MULT) * 1000.0),               // speed PID-controller P value  
