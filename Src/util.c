@@ -418,9 +418,9 @@ void UART_DisableRxErrors(UART_HandleTypeDef *huart)
 
 void poweronMelody(void) {
     buzzerCount = 0;  // prevent interraction with beep counter
-    for (int i = 8; i >= 0; i--) {
+    for (int i = 30; i >= 10; i-=3) {
       buzzerFreq = (uint8_t)i;
-      HAL_Delay(100);
+      HAL_Delay(60);
     }
     buzzerFreq = 0;
 }
@@ -1393,6 +1393,10 @@ void sideboardLeds(uint8_t *leds) {
       *leds |= LED3_SET;
       *leds &= ~LED1_SET & ~LED2_SET;
     }
+  #else
+    if (main_loop_counter % BAT_BLINK_INTERVAL*10 == 0) {
+      *leds+=1;
+    }
   #endif
 }
 
@@ -1545,7 +1549,7 @@ void poweroff(void) {
   #endif
   buzzerCount = 0;  // prevent interraction with beep counter
   buzzerPattern = 0;
-  for (int i = 0; i < 8; i++) {
+  for (int i = 80; i < 110; i+=10) {
     buzzerFreq = (uint8_t)i;
     HAL_Delay(100);
   }
