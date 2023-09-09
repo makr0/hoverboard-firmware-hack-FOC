@@ -55,6 +55,23 @@
     } SerialSideboard;
 #endif
 
+#if defined(CONFIG_SERIAL_USART2) || defined(CONFIG_SERIAL_USART3)
+    typedef struct{
+      uint16_t       start;
+      uint16_t  controlMode; // OPEN_MODE | VLT_MODE | SPD_MODE | TRQ_MODE
+      uint16_t  controlType; // COM_CTRL | SIN_CTRL | FOC_CTRL
+      uint16_t      maxRPM;
+       int16_t       curMax; // max Current (A)
+      uint16_t  fieldWeakEn; // Enable field weakening
+       int16_t  fieldWeakHi; // Field weakening high RPM
+       int16_t  fieldWeakLo; // Field weakening low RPM
+       int16_t  fieldWeakMax;// Field weakening max current A(FOC)
+       int16_t  phaAdvMax;   // Max Phase Adv angle Deg(SIN)
+      uint16_t  cruiseCtrlTarget;
+      uint16_t  checksum;
+    } SerialConfig;
+#endif
+
 // Input Structure
 typedef struct {
   int16_t   raw;    // raw input
@@ -102,6 +119,9 @@ void usart_process_command(SerialCommand *command_in, SerialCommand *command_out
 #endif
 #if defined(SIDEBOARD_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART3)
 void usart_process_sideboard(SerialSideboard *Sideboard_in, SerialSideboard *Sideboard_out, uint8_t usart_idx);
+#endif
+#if defined(CONFIG_SERIAL_USART2) || defined(CONFIG_SERIAL_USART3)
+void usart_process_config(SerialConfig *config_in);
 #endif
 
 // Sideboard functions

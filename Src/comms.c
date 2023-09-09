@@ -30,7 +30,6 @@
 #include "comms.h"
 
 #if defined(DEBUG_SERIAL_PROTOCOL)
-#if defined(DEBUG_SERIAL_PROTOCOL) && (defined(DEBUG_SERIAL_USART2) || defined(DEBUG_SERIAL_USART3))
 
 #ifdef CONTROL_ADC
   #define RAW_MIN 0
@@ -454,6 +453,8 @@ int8_t initParamVal(uint8_t index) {
   printParamDef(index);
   return ret;
 }
+
+#if defined(DEBUG_SERIAL_PROTOCOL) && (defined(DEBUG_SERIAL_USART2) || defined(DEBUG_SERIAL_USART3) || defined(CONFIG_SERIAL_USART3))
 
 // Find command in commands array and return index
 int8_t findCommand(uint8_t *userCommand, uint32_t len){

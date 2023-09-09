@@ -58,6 +58,8 @@ extern volatile uint32_t timeoutCntGen; // global counter for general timeout co
 extern volatile uint8_t  timeoutFlgGen; // global flag for general timeout counter
 extern volatile uint32_t main_loop_counter;
 
+extern int16_t curDC_max;
+
 #if defined(CONTROL_PPM_LEFT) || defined(CONTROL_PPM_RIGHT)
 extern volatile uint16_t ppm_captured_value[PPM_NUM_CHANNELS+1];
 #endif
@@ -154,7 +156,7 @@ SerialSideboard Sideboard_L_raw;
 static uint32_t Sideboard_L_len = sizeof(Sideboard_L);
 #endif
 
-#if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3)
+#if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3) || defined(CONFIG_SERIAL_USART3)|| defined(CONFIG_SERIAL_USART3)
 static uint8_t  rx_buffer_R[SERIAL_BUFFER_SIZE];      // USART Rx DMA circular buffer
 static uint32_t rx_buffer_R_len = ARRAY_LEN(rx_buffer_R);
 #endif
@@ -184,6 +186,11 @@ static uint32_t commandR_len = sizeof(commandR);
   #ifdef CONTROL_IBUS
   static uint16_t ibusR_captured_value[IBUS_NUM_CHANNELS];
   #endif
+#endif
+
+#if defined(CONFIG_SERIAL_USART3)
+static SerialConfig config_raw;
+static uint32_t config_raw_len = sizeof(config_raw);
 #endif
 
 #if defined(SUPPORT_BUTTONS) || defined(SUPPORT_BUTTONS_LEFT) || defined(SUPPORT_BUTTONS_RIGHT)
@@ -285,14 +292,14 @@ void Input_Init(void) {
   #if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(FEEDBACK_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2)
     UART2_Init();
   #endif
-  #if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(FEEDBACK_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3)
+  #if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(FEEDBACK_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3)|| defined(CONFIG_SERIAL_USART3)
     UART3_Init();
   #endif
   #if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2)
     HAL_UART_Receive_DMA(&huart2, (uint8_t *)rx_buffer_L, sizeof(rx_buffer_L));
     UART_DisableRxErrors(&huart2);
   #endif
-  #if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3)
+  #if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3) || defined(CONFIG_SERIAL_USART3)
     HAL_UART_Receive_DMA(&huart3, (uint8_t *)rx_buffer_R, sizeof(rx_buffer_R));
     UART_DisableRxErrors(&huart3);
   #endif
@@ -405,7 +412,7 @@ void Input_Init(void) {
   * @retval None
   */
 #if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2) || \
-    defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3)
+    defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3) || defined(CONFIG_SERIAL_USART3)
 void UART_DisableRxErrors(UART_HandleTypeDef *huart)
 {  
   CLEAR_BIT(huart->Instance->CR1, USART_CR1_PEIE);    /* Disable PE (Parity Error) interrupts */  
@@ -1090,7 +1097,7 @@ void readCommand(void) {
  */
 void usart2_rx_check(void)
 {
-  #if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2)  
+  #if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2) 
   static uint32_t old_pos;
   uint32_t pos;
   pos = rx_buffer_L_len - __HAL_DMA_GET_COUNTER(huart2.hdmarx);         // Calculate current position in buffer
@@ -1162,7 +1169,7 @@ void usart2_rx_check(void)
  */
 void usart3_rx_check(void)
 {
-  #if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3)
+  #if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3) || defined(CONFIG_SERIAL_USART3)
   static uint32_t old_pos;
   uint32_t pos;  
   pos = rx_buffer_R_len - __HAL_DMA_GET_COUNTER(huart3.hdmarx);         // Calculate current position in buffer
@@ -1219,8 +1226,25 @@ void usart3_rx_check(void)
     }
   }
   #endif // SIDEBOARD_SERIAL_USART3
+  #ifdef CONFIG_SERIAL_USART3
+  uint8_t *ptr;
+  if (pos != old_pos) {                                                 // Check change in received data
+    ptr = (uint8_t *)&config_raw;                                       // Initialize the pointer with command_raw address
+    if (pos > old_pos && (pos - old_pos) == config_raw_len) {           // "Linear" buffer mode: check if current position is over previous one AND data length equals expected length
+      memcpy(ptr, &rx_buffer_R[old_pos], config_raw_len);               // Copy data. This is possible only if command_raw is contiguous! (meaning all the structure members have the same size)
+      usart_process_config(&config_raw);                               // Process data
+    } else if ((rx_buffer_R_len - old_pos + pos) == config_raw_len) {   // "Overflow" buffer mode: check if data length equals expected length
+      memcpy(ptr, &rx_buffer_R[old_pos], rx_buffer_R_len - old_pos);    // First copy data from the end of buffer
+      if (pos > 0) {                                                    // Check and continue with beginning of buffer
+        ptr += rx_buffer_R_len - old_pos;                               // Move to correct position in command_raw
+        memcpy(ptr, &rx_buffer_R[0], pos);                              // Copy remaining data
+      }
+      usart_process_config(&config_raw);                               // Process data
+    }
+  }
+  #endif // CONFIG_SERIAL_USART3
 
-  #if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3)
+  #if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3) || defined(CONFIG_SERIAL_USART3)
   old_pos = pos;                                                        // Update old position
   if (old_pos == rx_buffer_R_len) {                                     // Check and manually update if we reached end of buffer
     old_pos = 0;
@@ -1315,6 +1339,42 @@ void usart_process_sideboard(SerialSideboard *Sideboard_in, SerialSideboard *Sid
         timeoutCntSerial_R = 0;         // Reset timeout counter
         timeoutFlgSerial_R = 0;         // Clear timeout flag
         #endif
+      }
+    }
+  }
+}
+#endif
+/*
+ * Process Config Packets received over UART
+ */
+#if defined(CONFIG_SERIAL_USART2) || defined(CONFIG_SERIAL_USART3)
+void usart_process_config(SerialConfig *config_in) {
+  uint16_t checksum;
+  if (config_in->start == START_FRAME_CARCONFIGDATA) {
+    checksum = (uint16_t)(config_in->start ^ config_in->controlMode ^ config_in->controlType ^ config_in->maxRPM ^ config_in->curMax ^ config_in->fieldWeakEn ^ config_in->fieldWeakHi ^ config_in->fieldWeakLo ^ config_in->fieldWeakMax ^ config_in->phaAdvMax ^ config_in->cruiseCtrlTarget);
+    if (config_in->checksum == checksum) {
+      ctrlModReqRaw = config_in->controlMode;
+      rtP_Left.z_ctrlTypSel = rtP_Right.z_ctrlTypSel = config_in->controlType;
+      rtP_Left.n_max = rtP_Right.n_max = config_in->maxRPM << 4;
+      rtP_Left.i_max = rtP_Right.i_max = (config_in->curMax * A2BIT_CONV) << 4;
+      curDC_max = (config_in->curMax+2) * A2BIT_CONV;
+      enable = config_in->maxRPM > 0;
+
+      rtP_Left.b_fieldWeakEna = rtP_Right.b_fieldWeakEna = config_in->fieldWeakEn;
+      rtP_Left.r_fieldWeakHi = rtP_Right.r_fieldWeakHi = config_in->fieldWeakHi << 4;
+      rtP_Left.r_fieldWeakLo = rtP_Right.r_fieldWeakLo = config_in->fieldWeakLo << 4;
+      rtP_Left.id_fieldWeakMax =rtP_Right.id_fieldWeakMax = (config_in->fieldWeakMax * A2BIT_CONV) << 4;
+      rtP_Left.a_phaAdvMax = rtP_Right.a_phaAdvMax = config_in->phaAdvMax << 4;
+      if(config_in->cruiseCtrlTarget > 0) {
+        rtP_Left.n_cruiseMotTgt   = config_in->cruiseCtrlTarget;
+        rtP_Right.n_cruiseMotTgt  = -config_in->cruiseCtrlTarget;
+        rtP_Left.b_cruiseCtrlEna  = 1;
+        rtP_Right.b_cruiseCtrlEna = 1;
+        cruiseCtrlAcv = 1;
+      } else {
+        rtP_Left.b_cruiseCtrlEna  = 0;
+        rtP_Right.b_cruiseCtrlEna = 0;
+        cruiseCtrlAcv = 0;
       }
     }
   }

@@ -49,7 +49,7 @@ extern ExtY rtY_Right;                  /* External outputs */
 static int16_t pwm_margin;              /* This margin allows to have a window in the PWM signal for proper FOC Phase currents measurement */
 
 extern uint8_t ctrlModReq;
-static int16_t curDC_max = (I_DC_MAX * A2BIT_CONV);
+int16_t curDC_max = (I_DC_MAX * A2BIT_CONV);
 int16_t curL_phaA = 0, curL_phaB = 0, curL_DC = 0;
 int16_t curR_phaB = 0, curR_phaC = 0, curR_DC = 0;
 
@@ -80,6 +80,25 @@ static int16_t offsetdcr    = 2000;
 
 int16_t        batVoltage       = (400 * BAT_CELLS * BAT_CALIB_ADC) / BAT_CALIB_REAL_VOLTAGE;
 static int32_t batVoltageFixdt  = (400 * BAT_CELLS * BAT_CALIB_ADC) / BAT_CALIB_REAL_VOLTAGE << 16;  // Fixed-point filter output initialized at 400 V*100/cell = 4 V/cell converted to fixed-point
+
+uint32_t odom_l = 0;
+uint32_t odom_r = 0;
+
+static uint16_t wheel_pos_l_last = 0;
+static uint16_t wheel_pos_r_last = 0;
+uint8_t hall_encoding = 0;
+int wheel_pos = 0;
+
+int16_t modulo(int16_t m, int16_t rest_classes){
+  return (((m % rest_classes) + rest_classes) %rest_classes);
+}
+
+int16_t up_or_down(int16_t vorher, int16_t nachher){
+  uint16_t up_down[6] = {0,1,2,0,2,1};
+  //uint16_t mod_diff =  (((vorher - nachher) % 6) + 6) % 6;
+  
+  return up_down[modulo(vorher-nachher, 6)];
+}
 
 // =================================
 // DMA interrupt frequency =~ 16 kHz
@@ -199,6 +218,12 @@ void DMA1_Channel1_IRQHandler(void) {
   // errCodeLeft  = rtY_Left.z_errCode;
   // motSpeedLeft = rtY_Left.n_mot;
   // motAngleLeft = rtY_Left.a_elecAngle;
+    hall_encoding = (uint8_t)((hall_ul<<2) + (hall_vl<<1) + hall_wl);
+    wheel_pos = rtConstP.vec_hallToPos_Value[hall_encoding];
+
+    odom_l += up_or_down(wheel_pos_l_last, wheel_pos);
+    wheel_pos_l_last = wheel_pos;
+
 
     /* Apply commands */
     LEFT_TIM->LEFT_TIM_U    = (uint16_t)CLAMP(ul + pwm_res / 2, pwm_margin, pwm_res-pwm_margin);
@@ -237,6 +262,10 @@ void DMA1_Channel1_IRQHandler(void) {
  // errCodeRight  = rtY_Right.z_errCode;
  // motSpeedRight = rtY_Right.n_mot;
  // motAngleRight = rtY_Right.a_elecAngle;
+    hall_encoding = (uint8_t)((hall_ur<<2) + (hall_vr<<1) + hall_wr);
+    wheel_pos = rtConstP.vec_hallToPos_Value[hall_encoding];
+    odom_r += up_or_down(wheel_pos_r_last, wheel_pos);
+    wheel_pos_r_last = wheel_pos;
 
     /* Apply commands */
     RIGHT_TIM->RIGHT_TIM_U  = (uint16_t)CLAMP(ur + pwm_res / 2, pwm_margin, pwm_res-pwm_margin);
