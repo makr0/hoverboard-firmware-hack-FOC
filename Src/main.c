@@ -531,7 +531,7 @@ int main(void) {
         Feedback.drivingBackwards = (int8_t) MultipleTapBrake.b_multipleTap;
         Feedback.revolutions_l    = odom_l; 
         Feedback.revolutions_r    = odom_r; 
-        Feedback.overdrive      = input2[inIdx].cmd > rtP_Left.r_fieldWeakLo && (
+        Feedback.overdrive      = input2[inIdx].cmd > (rtP_Left.r_fieldWeakLo >> 4) && (
                                      ABS(rtY_Right.n_mot) > (rtP_Right.n_fieldWeakAuthLo >> 4)
                                   || ABS(rtY_Left.n_mot)  > (rtP_Left.n_fieldWeakAuthLo  >> 4)
                                   ); 
