@@ -92,11 +92,11 @@ ExtY     rtY_Right;                     /* External outputs */
 uint8_t  inIdx      = 0;
 uint8_t  inIdx_prev = 0;
 #if defined(PRI_INPUT1) && defined(PRI_INPUT2) && defined(AUX_INPUT1) && defined(AUX_INPUT2)
-InputStruct input1[INPUTS_NR] = { {0, 0, 0, PRI_INPUT1}, {0, 0, 0, AUX_INPUT1} };
-InputStruct input2[INPUTS_NR] = { {0, 0, 0, PRI_INPUT2}, {0, 0, 0, AUX_INPUT2} };
+InputStruct inputBrake[INPUTS_NR] = { {0, 0, 0, PRI_INPUT1}, {0, 0, 0, AUX_INPUT1} };
+InputStruct inputAccel[INPUTS_NR] = { {0, 0, 0, PRI_INPUT2}, {0, 0, 0, AUX_INPUT2} };
 #else
-InputStruct input1[INPUTS_NR] = { {0, 0, 0, PRI_INPUT1} };
-InputStruct input2[INPUTS_NR] = { {0, 0, 0, PRI_INPUT2} };
+InputStruct inputBrake[INPUTS_NR] = { {0, 0, 0, PRI_INPUT1} };
+InputStruct inputAccel[INPUTS_NR] = { {0, 0, 0, PRI_INPUT2} };
 #endif
 
 int16_t  speedAvg;                      // average measured speed
@@ -310,18 +310,18 @@ void Input_Init(void) {
       EE_ReadVariable(VirtAddVarTab[1] , &readVal); rtP_Left.i_max = rtP_Right.i_max = (int16_t)readVal;
       EE_ReadVariable(VirtAddVarTab[2] , &readVal); rtP_Left.n_max = rtP_Right.n_max = (int16_t)readVal;
       for (uint8_t i=0; i<INPUTS_NR; i++) {
-        EE_ReadVariable(VirtAddVarTab[ 3+8*i] , &readVal); input1[i].typ = (uint8_t)readVal;
-        EE_ReadVariable(VirtAddVarTab[ 4+8*i] , &readVal); input1[i].min = (int16_t)readVal;
-        EE_ReadVariable(VirtAddVarTab[ 5+8*i] , &readVal); input1[i].mid = (int16_t)readVal;
-        EE_ReadVariable(VirtAddVarTab[ 6+8*i] , &readVal); input1[i].max = (int16_t)readVal;
-        EE_ReadVariable(VirtAddVarTab[ 7+8*i] , &readVal); input2[i].typ = (uint8_t)readVal;
-        EE_ReadVariable(VirtAddVarTab[ 8+8*i] , &readVal); input2[i].min = (int16_t)readVal;
-        EE_ReadVariable(VirtAddVarTab[ 9+8*i] , &readVal); input2[i].mid = (int16_t)readVal;
-        EE_ReadVariable(VirtAddVarTab[10+8*i] , &readVal); input2[i].max = (int16_t)readVal;
+        EE_ReadVariable(VirtAddVarTab[ 3+8*i] , &readVal); inputBrake[i].typ = (uint8_t)readVal;
+        EE_ReadVariable(VirtAddVarTab[ 4+8*i] , &readVal); inputBrake[i].min = (int16_t)readVal;
+        EE_ReadVariable(VirtAddVarTab[ 5+8*i] , &readVal); inputBrake[i].mid = (int16_t)readVal;
+        EE_ReadVariable(VirtAddVarTab[ 6+8*i] , &readVal); inputBrake[i].max = (int16_t)readVal;
+        EE_ReadVariable(VirtAddVarTab[ 7+8*i] , &readVal); inputAccel[i].typ = (uint8_t)readVal;
+        EE_ReadVariable(VirtAddVarTab[ 8+8*i] , &readVal); inputAccel[i].min = (int16_t)readVal;
+        EE_ReadVariable(VirtAddVarTab[ 9+8*i] , &readVal); inputAccel[i].mid = (int16_t)readVal;
+        EE_ReadVariable(VirtAddVarTab[10+8*i] , &readVal); inputAccel[i].max = (int16_t)readVal;
       
         printf("Limits Input1: TYP:%i MIN:%i MID:%i MAX:%i\r\nLimits Input2: TYP:%i MIN:%i MID:%i MAX:%i\r\n",
-          input1[i].typ, input1[i].min, input1[i].mid, input1[i].max,
-          input2[i].typ, input2[i].min, input2[i].mid, input2[i].max);
+          inputBrake[i].typ, inputBrake[i].min, inputBrake[i].mid, inputBrake[i].max,
+          inputAccel[i].typ, inputAccel[i].min, inputAccel[i].mid, inputAccel[i].max);
       }
     } else {
       #if defined(DEBUG_SERIAL_USART2) || defined(DEBUG_SERIAL_USART3)
@@ -329,19 +329,19 @@ void Input_Init(void) {
       #endif
 
       for (uint8_t i=0; i<INPUTS_NR; i++) {
-        if (input1[i].typDef == 3) {  // If Input type defined is 3 (auto), identify the input type based on the values from config.h
-          input1[i].typ = checkInputType(input1[i].min, input1[i].mid, input1[i].max);
+        if (inputBrake[i].typDef == 3) {  // If Input type defined is 3 (auto), identify the input type based on the values from config.h
+          inputBrake[i].typ = checkInputType(inputBrake[i].min, inputBrake[i].mid, inputBrake[i].max);
         } else {
-          input1[i].typ = input1[i].typDef;
+          inputBrake[i].typ = inputBrake[i].typDef;
         }
-        if (input2[i].typDef == 3) {
-          input2[i].typ = checkInputType(input2[i].min, input2[i].mid, input2[i].max);
+        if (inputAccel[i].typDef == 3) {
+          inputAccel[i].typ = checkInputType(inputAccel[i].min, inputAccel[i].mid, inputAccel[i].max);
         } else {
-          input2[i].typ = input2[i].typDef;
+          inputAccel[i].typ = inputAccel[i].typDef;
         }
         printf("Limits Input1: TYP:%i MIN:%i MID:%i MAX:%i\r\nLimits Input2: TYP:%i MIN:%i MID:%i MAX:%i\r\n",
-          input1[i].typ, input1[i].min, input1[i].mid, input1[i].max,
-          input2[i].typ, input2[i].min, input2[i].mid, input2[i].max);
+          inputBrake[i].typ, inputBrake[i].min, inputBrake[i].mid, inputBrake[i].max,
+          inputAccel[i].typ, inputAccel[i].min, inputAccel[i].mid, inputAccel[i].max);
       }
     }
     HAL_FLASH_Lock();
@@ -512,8 +512,8 @@ void adcCalibLim(void) {
 
   readInputRaw();
   // Inititalization: MIN = a high value, MAX = a low value
-  int32_t  input1_fixdt = input1[inIdx].raw << 16;
-  int32_t  input2_fixdt = input2[inIdx].raw << 16;
+  int32_t  input1_fixdt = inputBrake[inIdx].raw << 16;
+  int32_t  input2_fixdt = inputAccel[inIdx].raw << 16;
   int16_t  INPUT1_MIN_temp = MAX_int16_T;
   int16_t  INPUT1_MID_temp = 0;
   int16_t  INPUT1_MAX_temp = MIN_int16_T;
@@ -532,8 +532,8 @@ void adcCalibLim(void) {
   // Extract MIN, MAX and MID from ADC while the power button is not pressed
   while (!HAL_GPIO_ReadPin(BUTTON_PORT, BUTTON_PIN) && input_cal_timeout++ < 4000) {   // 20 sec timeout
     readInputRaw();
-    filtLowPass32(input1[inIdx].raw, FILTER, &input1_fixdt);
-    filtLowPass32(input2[inIdx].raw, FILTER, &input2_fixdt);
+    filtLowPass32(inputBrake[inIdx].raw, FILTER, &input1_fixdt);
+    filtLowPass32(inputAccel[inIdx].raw, FILTER, &input2_fixdt);
     
     INPUT1_MID_temp = (int16_t)(input1_fixdt >> 16);// CLAMP(input1_fixdt >> 16, INPUT1_MIN, INPUT1_MAX);   // convert fixed-point to integer
     INPUT2_MID_temp = (int16_t)(input2_fixdt >> 16);// CLAMP(input2_fixdt >> 16, INPUT2_MIN, INPUT2_MAX);
@@ -548,7 +548,7 @@ void adcCalibLim(void) {
   printf("Input1 is ");
   #endif
   uint8_t input1TypTemp = checkInputType(INPUT1_MIN_temp, INPUT1_MID_temp, INPUT1_MAX_temp);
-  if (input1TypTemp == input1[inIdx].typDef || input1[inIdx].typDef == 3) {  // Accept calibration only if the type is correct OR type was set to 3 (auto)
+  if (input1TypTemp == inputBrake[inIdx].typDef || inputBrake[inIdx].typDef == 3) {  // Accept calibration only if the type is correct OR type was set to 3 (auto)
     #if defined(DEBUG_SERIAL_USART2) || defined(DEBUG_SERIAL_USART3)
     printf("..OK\r\n");
     #endif
@@ -563,7 +563,7 @@ void adcCalibLim(void) {
   printf("Input2 is ");
   #endif
   uint8_t input2TypTemp = checkInputType(INPUT2_MIN_temp, INPUT2_MID_temp, INPUT2_MAX_temp);
-  if (input2TypTemp == input2[inIdx].typDef || input2[inIdx].typDef == 3) {  // Accept calibration only if the type is correct OR type was set to 3 (auto)
+  if (input2TypTemp == inputAccel[inIdx].typDef || inputAccel[inIdx].typDef == 3) {  // Accept calibration only if the type is correct OR type was set to 3 (auto)
     #if defined(DEBUG_SERIAL_USART2) || defined(DEBUG_SERIAL_USART3)
     printf("..OK\r\n");
     #endif
@@ -577,21 +577,21 @@ void adcCalibLim(void) {
 
   // At least one of the inputs is not ignored
   if (input1TypTemp != 0 || input2TypTemp != 0){
-    input1[inIdx].typ = input1TypTemp;
-    input1[inIdx].min = INPUT1_MIN_temp + input_margin;
-    input1[inIdx].mid = INPUT1_MID_temp;
-    input1[inIdx].max = INPUT1_MAX_temp - input_margin;
+    inputBrake[inIdx].typ = input1TypTemp;
+    inputBrake[inIdx].min = INPUT1_MIN_temp + input_margin;
+    inputBrake[inIdx].mid = INPUT1_MID_temp;
+    inputBrake[inIdx].max = INPUT1_MAX_temp - input_margin;
 
-    input2[inIdx].typ = input2TypTemp;
-    input2[inIdx].min = INPUT2_MIN_temp + input_margin;
-    input2[inIdx].mid = INPUT2_MID_temp;
-    input2[inIdx].max = INPUT2_MAX_temp - input_margin;
+    inputAccel[inIdx].typ = input2TypTemp;
+    inputAccel[inIdx].min = INPUT2_MIN_temp + input_margin;
+    inputAccel[inIdx].mid = INPUT2_MID_temp;
+    inputAccel[inIdx].max = INPUT2_MAX_temp - input_margin;
 
     inp_cal_valid = 1;    // Mark calibration to be saved in Flash at shutdown
     #if defined(DEBUG_SERIAL_USART2) || defined(DEBUG_SERIAL_USART3)
     printf("Limits Input1: TYP:%i MIN:%i MID:%i MAX:%i\r\nLimits Input2: TYP:%i MIN:%i MID:%i MAX:%i\r\n",
-            input1[inIdx].typ, input1[inIdx].min, input1[inIdx].mid, input1[inIdx].max,
-            input2[inIdx].typ, input2[inIdx].min, input2[inIdx].mid, input2[inIdx].max);
+            inputBrake[inIdx].typ, inputBrake[inIdx].min, inputBrake[inIdx].mid, inputBrake[inIdx].max,
+            inputAccel[inIdx].typ, inputAccel[inIdx].min, inputAccel[inIdx].mid, inputAccel[inIdx].max);
     #endif
   }else{
     #if defined(DEBUG_SERIAL_USART2) || defined(DEBUG_SERIAL_USART3)
@@ -621,8 +621,8 @@ void updateCurSpdLim(void) {
   printf("Torque and Speed limits update started...\r\n");
   #endif
 
-  int32_t  input1_fixdt = input1[inIdx].raw << 16;
-  int32_t  input2_fixdt = input2[inIdx].raw << 16;
+  int32_t  input1_fixdt = inputBrake[inIdx].raw << 16;
+  int32_t  input2_fixdt = inputAccel[inIdx].raw << 16;
   uint16_t cur_factor;    // fixdt(0,16,16)
   uint16_t spd_factor;    // fixdt(0,16,16)
   uint16_t cur_spd_timeout = 0;
@@ -631,21 +631,21 @@ void updateCurSpdLim(void) {
   // Wait for the power button press
   while (!HAL_GPIO_ReadPin(BUTTON_PORT, BUTTON_PIN) && cur_spd_timeout++ < 2000) {  // 10 sec timeout
     readInputRaw();
-    filtLowPass32(input1[inIdx].raw, FILTER, &input1_fixdt);
-    filtLowPass32(input2[inIdx].raw, FILTER, &input2_fixdt);
+    filtLowPass32(inputBrake[inIdx].raw, FILTER, &input1_fixdt);
+    filtLowPass32(inputAccel[inIdx].raw, FILTER, &input2_fixdt);
     HAL_Delay(5);
   }
   // Calculate scaling factors
-  cur_factor = CLAMP((input1_fixdt - (input1[inIdx].min << 16)) / (input1[inIdx].max - input1[inIdx].min), 6553, 65535);    // ADC1, MIN_cur(10%) = 1.5 A 
-  spd_factor = CLAMP((input2_fixdt - (input2[inIdx].min << 16)) / (input2[inIdx].max - input2[inIdx].min), 3276, 65535);    // ADC2, MIN_spd(5%)  = 50 rpm
+  cur_factor = CLAMP((input1_fixdt - (inputBrake[inIdx].min << 16)) / (inputBrake[inIdx].max - inputBrake[inIdx].min), 6553, 65535);    // ADC1, MIN_cur(10%) = 1.5 A 
+  spd_factor = CLAMP((input2_fixdt - (inputAccel[inIdx].min << 16)) / (inputAccel[inIdx].max - inputAccel[inIdx].min), 3276, 65535);    // ADC2, MIN_spd(5%)  = 50 rpm
       
-  if (input1[inIdx].typ != 0){
+  if (inputBrake[inIdx].typ != 0){
     // Update current limit
     rtP_Left.i_max = rtP_Right.i_max  = (int16_t)((I_MOT_MAX * A2BIT_CONV * cur_factor) >> 12);    // fixdt(0,16,16) to fixdt(1,16,4)
     cur_spd_valid   = 1;  // Mark update to be saved in Flash at shutdown
   }
 
-  if (input2[inIdx].typ != 0){
+  if (inputAccel[inIdx].typ != 0){
     // Update speed limit
     rtP_Left.n_max = rtP_Right.n_max  = (int16_t)((N_MOT_MAX * spd_factor) >> 12);                 // fixdt(0,16,16) to fixdt(1,16,4)
     cur_spd_valid  += 2;  // Mark update to be saved in Flash at shutdown
@@ -671,8 +671,8 @@ void updateCurSpdLim(void) {
 void standstillHold(void) {
   #if defined(STANDSTILL_HOLD_ENABLE) && (CTRL_TYP_SEL == FOC_CTRL) && (CTRL_MOD_REQ != SPD_MODE)
     if (!rtP_Left.b_cruiseCtrlEna) {                                  // If Stanstill in NOT Active -> try Activation
-      if (((input1[inIdx].cmd > 50 || input2[inIdx].cmd < -50) && speedAvgAbs < 30) // Check if Brake is pressed AND measured speed is small
-          || (input2[inIdx].cmd < 20 && speedAvgAbs < 5)) {           // OR Throttle is small AND measured speed is very small
+      if (((inputBrake[inIdx].cmd > 50 || inputAccel[inIdx].cmd < -50) && speedAvgAbs < 30) // Check if Brake is pressed AND measured speed is small
+          || (inputAccel[inIdx].cmd < 20 && speedAvgAbs < 5)) {           // OR Throttle is small AND measured speed is very small
         rtP_Left.n_cruiseMotTgt   = 0;
         rtP_Right.n_cruiseMotTgt  = 0;
         rtP_Left.b_cruiseCtrlEna  = 1;
@@ -681,7 +681,7 @@ void standstillHold(void) {
       } 
     }
     else {                                                            // If Stanstill is Active -> try Deactivation
-      if (input1[inIdx].cmd < 20 && input2[inIdx].cmd > 50 && !cruiseCtrlAcv) { // Check if Brake is released AND Throttle is pressed AND no Cruise Control
+      if (inputBrake[inIdx].cmd < 20 && inputAccel[inIdx].cmd > 50 && !cruiseCtrlAcv) { // Check if Brake is released AND Throttle is pressed AND no Cruise Control
         rtP_Left.b_cruiseCtrlEna  = 0;
         rtP_Right.b_cruiseCtrlEna = 0;
         standstillAcv = 0;
@@ -696,7 +696,7 @@ void standstillHold(void) {
  * This is useful when a small amount of motor braking is desired instead of "freewheel".
  * 
  * Input: speedBlend = fixdt(0,16,15), reverseDir = {0, 1}
- * Output: input2.cmd (Throtle) with brake component included
+ * Output: inputAccel.cmd (Throtle) with brake component included
  */
 void electricBrake(uint16_t speedBlend, uint8_t reverseDir) {
   #if defined(ELECTRIC_BRAKE_ENABLE) && (CTRL_TYP_SEL == FOC_CTRL) && (CTRL_MOD_REQ == TRQ_MODE)
@@ -714,15 +714,15 @@ void electricBrake(uint16_t speedBlend, uint8_t reverseDir) {
       brakeVal = -brakeVal;
     }
 
-    // Calculate the new input2.cmd with brake component included
-    if (input2[inIdx].cmd >= 0 && input2[inIdx].cmd < ELECTRIC_BRAKE_THRES) {
-      input2[inIdx].cmd = MAX(brakeVal, ((ELECTRIC_BRAKE_THRES - input2[inIdx].cmd) * brakeVal) / ELECTRIC_BRAKE_THRES);
-    } else if (input2[inIdx].cmd >= -ELECTRIC_BRAKE_THRES && input2[inIdx].cmd < 0) {
-      input2[inIdx].cmd = MIN(brakeVal, ((ELECTRIC_BRAKE_THRES + input2[inIdx].cmd) * brakeVal) / ELECTRIC_BRAKE_THRES);
-    } else if (input2[inIdx].cmd >= ELECTRIC_BRAKE_THRES) {
-      input2[inIdx].cmd = MAX(brakeVal, ((input2[inIdx].cmd - ELECTRIC_BRAKE_THRES) * INPUT_MAX) / (INPUT_MAX - ELECTRIC_BRAKE_THRES));
-    } else {  // when (input2.cmd < -ELECTRIC_BRAKE_THRES)
-      input2[inIdx].cmd = MIN(brakeVal, ((input2[inIdx].cmd + ELECTRIC_BRAKE_THRES) * INPUT_MIN) / (INPUT_MIN + ELECTRIC_BRAKE_THRES));
+    // Calculate the new inputAccel.cmd with brake component included
+    if (inputAccel[inIdx].cmd >= 0 && inputAccel[inIdx].cmd < ELECTRIC_BRAKE_THRES) {
+      inputAccel[inIdx].cmd = MAX(brakeVal, ((ELECTRIC_BRAKE_THRES - inputAccel[inIdx].cmd) * brakeVal) / ELECTRIC_BRAKE_THRES);
+    } else if (inputAccel[inIdx].cmd >= -ELECTRIC_BRAKE_THRES && inputAccel[inIdx].cmd < 0) {
+      inputAccel[inIdx].cmd = MIN(brakeVal, ((ELECTRIC_BRAKE_THRES + inputAccel[inIdx].cmd) * brakeVal) / ELECTRIC_BRAKE_THRES);
+    } else if (inputAccel[inIdx].cmd >= ELECTRIC_BRAKE_THRES) {
+      inputAccel[inIdx].cmd = MAX(brakeVal, ((inputAccel[inIdx].cmd - ELECTRIC_BRAKE_THRES) * INPUT_MAX) / (INPUT_MAX - ELECTRIC_BRAKE_THRES));
+    } else {  // when (inputAccel.cmd < -ELECTRIC_BRAKE_THRES)
+      inputAccel[inIdx].cmd = MIN(brakeVal, ((inputAccel[inIdx].cmd + ELECTRIC_BRAKE_THRES) * INPUT_MIN) / (INPUT_MIN + ELECTRIC_BRAKE_THRES));
     }
   #endif
 }
@@ -831,11 +831,11 @@ void readInputRaw(void) {
     #ifdef CONTROL_ADC
     if (inIdx == CONTROL_ADC) {
       #ifdef ADC_ALTERNATE_CONNECT
-        input1[inIdx].raw = adc_buffer.l_rx2;
-        input2[inIdx].raw = adc_buffer.l_tx2;
+        inputBrake[inIdx].raw = adc_buffer.l_rx2;
+        inputAccel[inIdx].raw = adc_buffer.l_tx2;
       #else
-        input1[inIdx].raw = adc_buffer.l_tx2;
-        input2[inIdx].raw = adc_buffer.l_rx2;
+        inputBrake[inIdx].raw = adc_buffer.l_tx2;
+        inputAccel[inIdx].raw = adc_buffer.l_rx2;
       #endif
     }
     #endif
@@ -843,8 +843,8 @@ void readInputRaw(void) {
     #if defined(CONTROL_NUNCHUK) || defined(SUPPORT_NUNCHUK)
     if (Nunchuk_Read() == NUNCHUK_CONNECTED) {
       if (inIdx == CONTROL_NUNCHUK) {
-        input1[inIdx].raw = (nunchuk_data[0] - 127) * 8; // X axis 0-255
-        input2[inIdx].raw = (nunchuk_data[1] - 128) * 8; // Y axis 0-255
+        inputBrake[inIdx].raw = (nunchuk_data[0] - 127) * 8; // X axis 0-255
+        inputAccel[inIdx].raw = (nunchuk_data[1] - 128) * 8; // Y axis 0-255
       }
       #ifdef SUPPORT_BUTTONS
         button1 = (uint8_t)nunchuk_data[5] & 1;
@@ -859,11 +859,11 @@ void readInputRaw(void) {
         for (uint8_t i = 0; i < (IBUS_NUM_CHANNELS * 2); i+=2) {
           ibusL_captured_value[(i/2)] = CLAMP(commandL.channels[i] + (commandL.channels[i+1] << 8) - 1000, 0, INPUT_MAX); // 1000-2000 -> 0-1000
         }
-        input1[inIdx].raw = (ibusL_captured_value[0] - 500) * 2;
-        input2[inIdx].raw = (ibusL_captured_value[1] - 500) * 2; 
+        inputBrake[inIdx].raw = (ibusL_captured_value[0] - 500) * 2;
+        inputAccel[inIdx].raw = (ibusL_captured_value[1] - 500) * 2; 
       #else
-        input1[inIdx].raw = commandL.steer;
-        input2[inIdx].raw = commandL.speed;
+        inputBrake[inIdx].raw = commandL.steer;
+        inputAccel[inIdx].raw = commandL.speed;
       #endif
     }
     #endif
@@ -873,38 +873,38 @@ void readInputRaw(void) {
         for (uint8_t i = 0; i < (IBUS_NUM_CHANNELS * 2); i+=2) {
           ibusR_captured_value[(i/2)] = CLAMP(commandR.channels[i] + (commandR.channels[i+1] << 8) - 1000, 0, INPUT_MAX); // 1000-2000 -> 0-1000
         }
-        input1[inIdx].raw = (ibusR_captured_value[0] - 500) * 2;
-        input2[inIdx].raw = (ibusR_captured_value[1] - 500) * 2; 
+        inputBrake[inIdx].raw = (ibusR_captured_value[0] - 500) * 2;
+        inputAccel[inIdx].raw = (ibusR_captured_value[1] - 500) * 2; 
       #else
-        input1[inIdx].raw = commandR.steer;
-        input2[inIdx].raw = commandR.speed;
+        inputBrake[inIdx].raw = commandR.steer;
+        inputAccel[inIdx].raw = commandR.speed;
       #endif
     }
     #endif
 
     #if defined(SIDEBOARD_SERIAL_USART2)
     if (inIdx == SIDEBOARD_SERIAL_USART2) {
-      input1[inIdx].raw = Sideboard_L.cmd1;
-      input2[inIdx].raw = Sideboard_L.cmd2;
+      inputBrake[inIdx].raw = Sideboard_L.cmd1;
+      inputAccel[inIdx].raw = Sideboard_L.cmd2;
     }
     #endif
     #if defined(SIDEBOARD_SERIAL_USART3)
     if (inIdx == SIDEBOARD_SERIAL_USART3) {
-      input1[inIdx].raw = Sideboard_R.cmd1;
-      input2[inIdx].raw = Sideboard_R.cmd2;
+      inputBrake[inIdx].raw = Sideboard_R.cmd1;
+      inputAccel[inIdx].raw = Sideboard_R.cmd2;
     }
     #endif
 
     #if defined(CONTROL_PPM_LEFT)
     if (inIdx == CONTROL_PPM_LEFT) {
-      input1[inIdx].raw = (ppm_captured_value[0] - 500) * 2;
-      input2[inIdx].raw = (ppm_captured_value[1] - 500) * 2;
+      inputBrake[inIdx].raw = (ppm_captured_value[0] - 500) * 2;
+      inputAccel[inIdx].raw = (ppm_captured_value[1] - 500) * 2;
     }
     #endif
     #if defined(CONTROL_PPM_RIGHT)
     if (inIdx == CONTROL_PPM_RIGHT) {
-      input1[inIdx].raw = (ppm_captured_value[0] - 500) * 2;
-      input2[inIdx].raw = (ppm_captured_value[1] - 500) * 2;
+      inputBrake[inIdx].raw = (ppm_captured_value[0] - 500) * 2;
+      inputAccel[inIdx].raw = (ppm_captured_value[1] - 500) * 2;
     }
     #endif
     #if (defined(CONTROL_PPM_LEFT) || defined(CONTROL_PPM_RIGHT)) && defined(SUPPORT_BUTTONS)
@@ -914,25 +914,25 @@ void readInputRaw(void) {
 
     #if defined(CONTROL_PWM_LEFT)
     if (inIdx == CONTROL_PWM_LEFT) {
-      input1[inIdx].raw = (pwm_captured_ch1_value - 500) * 2;
-      input2[inIdx].raw = (pwm_captured_ch2_value - 500) * 2;
+      inputBrake[inIdx].raw = (pwm_captured_ch1_value - 500) * 2;
+      inputAccel[inIdx].raw = (pwm_captured_ch2_value - 500) * 2;
     }
     #endif
     #if defined(CONTROL_PWM_RIGHT)
     if (inIdx == CONTROL_PWM_RIGHT) {
-      input1[inIdx].raw = (pwm_captured_ch1_value - 500) * 2;
-      input2[inIdx].raw = (pwm_captured_ch2_value - 500) * 2;
+      inputBrake[inIdx].raw = (pwm_captured_ch1_value - 500) * 2;
+      inputAccel[inIdx].raw = (pwm_captured_ch2_value - 500) * 2;
     }
     #endif
 
     #ifdef VARIANT_TRANSPOTTER
       #ifdef GAMETRAK_CONNECTION_NORMAL
-        input1[inIdx].cmd = adc_buffer.l_rx2;
-        input2[inIdx].cmd = adc_buffer.l_tx2;
+        inputBrake[inIdx].cmd = adc_buffer.l_rx2;
+        inputAccel[inIdx].cmd = adc_buffer.l_tx2;
       #endif
       #ifdef GAMETRAK_CONNECTION_ALTERNATE
-        input1[inIdx].cmd = adc_buffer.l_tx2;
-        input2[inIdx].cmd = adc_buffer.l_rx2;
+        inputBrake[inIdx].cmd = adc_buffer.l_tx2;
+        inputAccel[inIdx].cmd = adc_buffer.l_rx2;
       #endif
     #endif
 }
@@ -943,9 +943,9 @@ void readInputRaw(void) {
 void handleTimeout(void) {
     #ifdef CONTROL_ADC
     if (inIdx == CONTROL_ADC) {
-      // If input1 or Input2 is either below MIN - Threshold or above MAX + Threshold, ADC protection timeout
-      if (IN_RANGE(input1[inIdx].raw, input1[inIdx].min - ADC_PROTECT_THRESH, input1[inIdx].max + ADC_PROTECT_THRESH) &&
-          IN_RANGE(input2[inIdx].raw, input2[inIdx].min - ADC_PROTECT_THRESH, input2[inIdx].max + ADC_PROTECT_THRESH)) {
+      // If inputBrake or Input2 is either below MIN - Threshold or above MAX + Threshold, ADC protection timeout
+      if (IN_RANGE(inputBrake[inIdx].raw, inputBrake[inIdx].min - ADC_PROTECT_THRESH, inputBrake[inIdx].max + ADC_PROTECT_THRESH) &&
+          IN_RANGE(inputAccel[inIdx].raw, inputAccel[inIdx].min - ADC_PROTECT_THRESH, inputAccel[inIdx].max + ADC_PROTECT_THRESH)) {
           timeoutFlgADC = 0;                            // Reset the timeout flag
           timeoutCntADC = 0;                            // Reset the timeout counter
       } else {
@@ -1031,8 +1031,8 @@ void handleTimeout(void) {
     // In case of timeout bring the system to a Safe State
     if (timeoutFlgADC || timeoutFlgSerial || timeoutFlgGen) {
       ctrlModReq  = OPEN_MODE;                                          // Request OPEN_MODE. This will bring the motor power to 0 in a controlled way
-      input1[inIdx].cmd  = 0;
-      input2[inIdx].cmd  = 0;
+      inputBrake[inIdx].cmd  = 0;
+      inputAccel[inIdx].cmd  = 0;
     } else {
       ctrlModReq  = ctrlModReqRaw;                                      // Follow the Mode request
     }
@@ -1054,11 +1054,11 @@ void readCommand(void) {
     readInputRaw();
 
     #if !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER)
-      calcInputCmd(&input1[inIdx], INPUT_MIN, INPUT_MAX);
+      calcInputCmd(&inputBrake[inIdx], INPUT_MIN, INPUT_MAX);
       #if !defined(VARIANT_SKATEBOARD)
-        calcInputCmd(&input2[inIdx], INPUT_MIN, INPUT_MAX);
+        calcInputCmd(&inputAccel[inIdx], INPUT_MIN, INPUT_MAX);
       #else
-        calcInputCmd(&input2[inIdx], INPUT_BRK, INPUT_MAX);
+        calcInputCmd(&inputAccel[inIdx], INPUT_BRK, INPUT_MAX);
       #endif
     #endif
 
@@ -1066,10 +1066,10 @@ void readCommand(void) {
 
     #ifdef VARIANT_HOVERCAR
     if (inIdx == CONTROL_ADC) {
-      brakePressed = (uint8_t)(input1[inIdx].cmd > 50);
+      brakePressed = (uint8_t)(inputBrake[inIdx].cmd > 50);
     }
     else {
-      brakePressed = (uint8_t)(input2[inIdx].cmd < -50);
+      brakePressed = (uint8_t)(inputAccel[inIdx].cmd < -50);
     }
     #endif
 
@@ -1523,14 +1523,14 @@ void saveConfig() {
       EE_WriteVariable(VirtAddVarTab[1] , (uint16_t)rtP_Left.i_max);
       EE_WriteVariable(VirtAddVarTab[2] , (uint16_t)rtP_Left.n_max);
       for (uint8_t i=0; i<INPUTS_NR; i++) {
-        EE_WriteVariable(VirtAddVarTab[ 3+8*i] , (uint16_t)input1[i].typ);
-        EE_WriteVariable(VirtAddVarTab[ 4+8*i] , (uint16_t)input1[i].min);
-        EE_WriteVariable(VirtAddVarTab[ 5+8*i] , (uint16_t)input1[i].mid);
-        EE_WriteVariable(VirtAddVarTab[ 6+8*i] , (uint16_t)input1[i].max);
-        EE_WriteVariable(VirtAddVarTab[ 7+8*i] , (uint16_t)input2[i].typ);
-        EE_WriteVariable(VirtAddVarTab[ 8+8*i] , (uint16_t)input2[i].min);
-        EE_WriteVariable(VirtAddVarTab[ 9+8*i] , (uint16_t)input2[i].mid);
-        EE_WriteVariable(VirtAddVarTab[10+8*i] , (uint16_t)input2[i].max);
+        EE_WriteVariable(VirtAddVarTab[ 3+8*i] , (uint16_t)inputBrake[i].typ);
+        EE_WriteVariable(VirtAddVarTab[ 4+8*i] , (uint16_t)inputBrake[i].min);
+        EE_WriteVariable(VirtAddVarTab[ 5+8*i] , (uint16_t)inputBrake[i].mid);
+        EE_WriteVariable(VirtAddVarTab[ 6+8*i] , (uint16_t)inputBrake[i].max);
+        EE_WriteVariable(VirtAddVarTab[ 7+8*i] , (uint16_t)inputAccel[i].typ);
+        EE_WriteVariable(VirtAddVarTab[ 8+8*i] , (uint16_t)inputAccel[i].min);
+        EE_WriteVariable(VirtAddVarTab[ 9+8*i] , (uint16_t)inputAccel[i].mid);
+        EE_WriteVariable(VirtAddVarTab[10+8*i] , (uint16_t)inputAccel[i].max);
       }
       HAL_FLASH_Lock();
     }

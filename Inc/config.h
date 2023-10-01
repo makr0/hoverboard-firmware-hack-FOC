@@ -127,7 +127,7 @@
  * 3. If you re-calibrate the Field Weakening please take all the safety measures! The motors can spin very fast!
 
    Inputs:
-    - input1[inIdx].cmd and input2[inIdx].cmd: normalized input values. INPUT_MIN to INPUT_MAX
+    - inputBrake[inIdx].cmd and inputAccel[inIdx].cmd: normalized input values. INPUT_MIN to INPUT_MAX
     - button1 and button2: digital input values. 0 or 1
     - adc_buffer.l_tx2 and adc_buffer.l_rx2: unfiltered ADC values (you do not need them). 0 to 4095
    Outputs:
@@ -238,8 +238,8 @@
  * DEBUG ASCII output is:
  * // "in1:345 in2:1337 cmdL:0 cmdR:0 BatADC:0 BatV:0 TempADC:0 Temp:0\r\n"
  *
- * in1:     (int16_t)input1[inIdx].raw);                                        raw input1: ADC1, UART, PWM, PPM, iBUS
- * in2:     (int16_t)input2[inIdx].raw);                                        raw input2: ADC2, UART, PWM, PPM, iBUS
+ * in1:     (int16_t)inputBrake[inIdx].raw);                                        raw inputBrake: ADC1, UART, PWM, PPM, iBUS
+ * in2:     (int16_t)inputAccel[inIdx].raw);                                        raw inputAccel: ADC2, UART, PWM, PPM, iBUS
  * cmdL:    (int16_t)cmdL);                                                     output command Left: [-1000, 1000]
  * cmdR:    (int16_t)cmdR);                                                     output command Right: [-1000, 1000]
  * BatADC:  (int16_t)adc_buffer.batt1);                                         Battery adc-value measured by mainboard
