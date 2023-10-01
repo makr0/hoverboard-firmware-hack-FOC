@@ -160,16 +160,17 @@ static uint8_t sideboard_leds_R;
 
 static int16_t    speed;                // local variable for speed. -1000 to 1000
 #ifndef VARIANT_TRANSPOTTER
-  static int16_t  steer;                // local variable for steering. -1000 to 1000
-  static int16_t  steerRateFixdt;       // local fixed-point variable for steering rate limiter
+  static int16_t  brake;                // local variable for steering. -1000 to 1000
+  static int16_t  brakeRateFixdt;       // local fixed-point variable for steering rate limiter
   static int16_t  speedRateFixdt;       // local fixed-point variable for speed rate limiter
-  static int32_t  steerFixdt;           // local fixed-point variable for steering low-pass filter
+  static int32_t  brakeFixdt;           // local fixed-point variable for steering low-pass filter
   static int32_t  speedFixdt;           // local fixed-point variable for speed low-pass filter
 #endif
 
 static uint32_t    buzzerTimer_prev = 0;
 static uint32_t    inactivity_timeout_counter;
 static MultipleTap MultipleTapBrake;    // define multiple tap functionality for the Brake pedal
+static BrakePedalStateStruct BrakePedalState;    // define multiple tap functionality for the Brake pedal
 
 static uint16_t rate = RATE; // Adjustable rate to support multiple drive modes on startup
 
@@ -256,6 +257,10 @@ int main(void) {
       HAL_Delay(10);
     }
   #endif
+  #ifdef BRAKE_DRIVES_BACKWARDS
+    BrakePedalState.current = STATE_BRAKE;
+    BrakePedalState.next = STATE_BRAKE;
+  #endif
 
   while(1) {
     if (buzzerTimer - buzzerTimer_prev > 16*DELAY_IN_MAIN_LOOP) {   // 1 ms = 16 ticks buzzerTimer
@@ -266,12 +271,12 @@ int main(void) {
     #ifndef VARIANT_TRANSPOTTER
       // ####### MOTOR ENABLING: Only if the initial input is very small (for SAFETY) #######
       if (enable == 0 && !rtY_Left.z_errCode && !rtY_Right.z_errCode && 
-          ABS(input1[inIdx].cmd) < 50 && ABS(input2[inIdx].cmd) < 50){
+          ABS(inputBrake[inIdx].cmd) < 50 && ABS(inputAccel[inIdx].cmd) < 50){
         #ifndef DESKTOP_MODE
           beepShort(6);                     // make 2 beeps indicating the motor enable
           beepShort(4); HAL_Delay(100);
         #endif
-        steerFixdt = speedFixdt = 0;      // reset filters
+        brakeFixdt = speedFixdt = 0;      // reset filters
         enable = 1;                       // enable motors
         #if defined(DEBUG_SERIAL_USART2) || defined(DEBUG_SERIAL_USART3)
         printf("-- Motors enabled --\r\n");
@@ -289,15 +294,24 @@ int main(void) {
       #endif
 
       #ifdef VARIANT_HOVERCAR
-      if (inIdx == CONTROL_ADC) {                                   // Only use use implementation below if pedals are in use (ADC input)
-        if (speedAvgAbs < 60) {                                     // Check if Hovercar is physically close to standstill to enable Double tap detection on Brake pedal for Reverse functionality
-          multipleTapDet(inputBrake[inIdx].cmd, HAL_GetTick(), &MultipleTapBrake); // Brake pedal in this case is "inputBrake" variable
-        }
+        #if MULTIPLE_TAP_NR > 0 
+          if (inIdx == CONTROL_ADC) {                                   // Only use use implementation below if pedals are in use (ADC input)
+            if (speedAvgAbs < 60) {                                     // Check if Hovercar is physically close to standstill to enable Double tap detection on Brake pedal for Reverse functionality
+              multipleTapDet(inputBrake[inIdx].cmd, HAL_GetTick(), &MultipleTapBrake); // Brake pedal in this case is "inputBrake" variable
+            }
 
-        if (input1[inIdx].raw > 500) {
-          cruiseControl((uint8_t)rtP_Left.b_cruiseCtrlEna);         // Cruise control deactivated by Brake pedal if it was active
-        }
-      }
+            if (inputBrake[inIdx].cmd > 500) {                               // If Brake pedal (inputBrake) is pressed, bring to 0 also the Throttle pedal (inputAccel) to avoid "Double pedal" driving
+              cruiseControl((uint8_t)rtP_Left.b_cruiseCtrlEna);         // Cruise control deactivated by Brake pedal if it was active
+            }
+          }
+        #else
+          #ifdef BRAKE_DRIVES_BACKWARDS
+            advanceBrakePedalState(inputBrake[inIdx].cmd,inputAccel[inIdx].cmd, speedAvg, &BrakePedalState);
+            if(BrakePedalState.current == STATE_DRIVE ) {
+              inputAccel[inIdx].cmd = - inputBrake[inIdx].cmd;
+            }
+          #endif
+        #endif
       #endif
 
       #ifdef ELECTRIC_BRAKE_ENABLE
@@ -309,7 +323,8 @@ int main(void) {
         if (speedAvg > 0) {                                         // Make sure the Brake pedal is opposite to the direction of motion AND it goes to 0 as we reach standstill (to avoid Reverse driving by Brake pedal) 
           inputBrake[inIdx].cmd = (int16_t)((-inputBrake[inIdx].cmd * speedBlend) >> 15);
         } else {
-          inputBrake[inIdx].cmd = (int16_t)(( inputBrake[inIdx].cmd * speedBlend) >> 15);
+          inputBrake[inIdx].cmd = (int16_t)(( inputBrake[inIdx].cmd * 1) >> 15);
+          // inputBrake[inIdx].cmd = (int16_t)(( inputBrake[inIdx].cmd * speedBlend) >> 15);
         }
       }
       #endif
@@ -325,11 +340,11 @@ int main(void) {
       #endif
 
       // ####### LOW-PASS FILTER #######
-      rateLimiter16(inputBrake[inIdx].cmd, rate, &steerRateFixdt);
+      rateLimiter16(inputBrake[inIdx].cmd, rate, &brakeRateFixdt);
       rateLimiter16(inputAccel[inIdx].cmd, rate, &speedRateFixdt);
-      filtLowPass32(steerRateFixdt >> 4, FILTER, &steerFixdt);
+      filtLowPass32(brakeRateFixdt >> 4, FILTER, &brakeFixdt);
       filtLowPass32(speedRateFixdt >> 4, FILTER, &speedFixdt);
-      steer = (int16_t)(steerFixdt >> 16);  // convert fixed-point to integer
+      brake = (int16_t)(brakeFixdt >> 16);  // convert fixed-point to integer
       speed = (int16_t)(speedFixdt >> 16);  // convert fixed-point to integer
 
       // ####### VARIANT_HOVERCAR #######
@@ -343,21 +358,21 @@ int main(void) {
         #endif
 
         if (!MultipleTapBrake.b_multipleTap) {  // Check driving direction
-          speed = steer + speed;                // Forward driving: in this case steer = Brake, speed = Throttle
+          speed = brake + speed;                // Forward driving: in this case brake = Brake, speed = Throttle
         } else {
-          speed = steer - speed;                // Reverse driving: in this case steer = Brake, speed = Throttle
+          speed = brake - speed;                // Reverse driving: in this case brake = Brake, speed = Throttle
         }
-        steer = 0;                              // Do not apply steering to avoid side effects if STEER_COEFFICIENT is NOT 0
+        brake = 0;                              // Do not apply steering to avoid side effects if STEER_COEFFICIENT is NOT 0
       }
       #endif
 
       #if defined(TANK_STEERING) && !defined(VARIANT_HOVERCAR) && !defined(VARIANT_SKATEBOARD) 
         // Tank steering (no mixing)
-        cmdL = steer; 
+        cmdL = brake; 
         cmdR = speed;
       #else 
         // ####### MIXER #######
-        mixerFcn(speed << 4, steer << 4, &cmdR, &cmdL);   // This function implements the equations above
+        mixerFcn(speed << 4, brake << 4, &cmdR, &cmdL);
       #endif
 
 
@@ -520,18 +535,18 @@ int main(void) {
     #if defined(FEEDBACK_SERIAL_USART2) || defined(FEEDBACK_SERIAL_USART3)
       if (main_loop_counter % 2 == 0) {    // Send data periodically every 10 ms
         Feedback.start	          = (uint16_t)SERIAL_START_FRAME;
-        Feedback.cmd1             = (int16_t)input1[0].raw;
-        Feedback.cmd2             = (int16_t)input2[0].raw;
+        Feedback.cmd1             = (int16_t)inputBrake[0].raw;
+        Feedback.cmd2             = (int16_t)inputAccel[0].raw;
         Feedback.speedR_meas	    = (int16_t)rtY_Right.n_mot;
         Feedback.speedL_meas	    = (int16_t)rtY_Left.n_mot;
         Feedback.batVoltage	      = (int16_t)batVoltageCalib;
         Feedback.cruiseCtrlTarget = (int16_t)(rtP_Left.b_cruiseCtrlEna ? rtP_Left.n_cruiseMotTgt : 0);
         Feedback.boardTemp	      = (int16_t)board_temp_deg_c;
         Feedback.currentDC        = (int16_t) dc_curr;
-        Feedback.drivingBackwards = (int8_t) MultipleTapBrake.b_multipleTap;
+        Feedback.drivingBackwards = (int8_t) BrakePedalState.current == STATE_DRIVE;
         Feedback.revolutions_l    = odom_l; 
         Feedback.revolutions_r    = odom_r; 
-        Feedback.overdrive      = input2[inIdx].cmd > (rtP_Left.r_fieldWeakLo >> 4) && (
+        Feedback.overdrive        = inputAccel[inIdx].cmd > (rtP_Left.r_fieldWeakLo >> 4) && (
                                      ABS(rtY_Right.n_mot) > (rtP_Right.n_fieldWeakAuthLo >> 4)
                                   || ABS(rtY_Left.n_mot)  > (rtP_Left.n_fieldWeakAuthLo  >> 4)
                                   ); 

@@ -523,6 +523,10 @@
   // #define INVERT_L_DIRECTION                // Invert rotation of left motor
   // #define DEBUG_SERIAL_USART3               // right sensor board cable, disable if I2C (nunchuk or lcd) is used!
 
+  #define BRAKE_DRIVES_BACKWARDS
+  #define BRAKE_SWITCH_HIGH 800
+  #define BRAKE_SWITCH_LOW 50
+
   // Extra functionality
   #define CRUISE_CONTROL_SUPPORT            // [-] Flag to enable Cruise Control support. Activation/Deactivation is done by sideboard button or Brake pedal press.
   // #define STANDSTILL_HOLD_ENABLE            // [-] Flag to hold the position when standtill is reached. Only available and makes sense for VOLTAGE or TORQUE mode.

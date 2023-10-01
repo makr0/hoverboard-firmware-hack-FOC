@@ -147,5 +147,16 @@ typedef struct {
 } MultipleTap;
 void multipleTapDet(int16_t u, uint32_t timeNow, MultipleTap *x);
 
+// state machine for brake pedal
+// drive backwards after full stop AND brake was released
+typedef struct {
+  uint8_t current;
+  uint8_t next;
+} BrakePedalStateStruct;
+void advanceBrakePedalState(int16_t brake,int16_t accel,int16_t speed, BrakePedalStateStruct *state);
+
+#define STATE_DRIVE 1
+#define STATE_BRAKE 2
+
 #endif
 

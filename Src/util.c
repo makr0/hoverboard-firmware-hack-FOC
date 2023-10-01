@@ -1830,3 +1830,19 @@ void multipleTapDet(int16_t u, uint32_t timeNow, MultipleTap *x) {
 }
 
 
+
+void advanceBrakePedalState(int16_t brake,int16_t accel, int16_t speed, BrakePedalStateStruct *state) {
+  if(accel > 50) {
+    state->current = STATE_BRAKE;
+    state->next = STATE_BRAKE;
+  } else {
+    if( brake > BRAKE_SWITCH_HIGH ) {
+      if(state->current == STATE_DRIVE) state->next = STATE_BRAKE;
+      else if(state->current == STATE_BRAKE) state->next = STATE_DRIVE;
+    }
+    if(speed >=0 && speed < 2) state->next = STATE_DRIVE;
+    if( brake < BRAKE_SWITCH_LOW ) {
+      state->current = state->next;
+    }
+  }
+}
