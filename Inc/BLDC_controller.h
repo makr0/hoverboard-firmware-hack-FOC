@@ -321,7 +321,7 @@ struct P_ {
   uint16_T cf_iqKp;                    /* Variable: cf_iqKp
                                         * Referenced by: '<S62>/cf_iqKp'
                                         */
-  uint16_T cf_nKp;                     /* Variable: cf_nKp
+  uint16_T cf_nKp;                     /* Variable: cf_nKp (cruise control regler P Value)
                                         * Referenced by: '<S61>/cf_nKp'
                                         */
   uint16_T cf_currFilt;                /* Variable: cf_currFilt
@@ -338,7 +338,7 @@ struct P_ {
                                         *   '<S81>/cf_iqKiLimProt'
                                         *   '<S83>/cf_iqKiLimProt'
                                         */
-  uint16_T cf_nKi;                     /* Variable: cf_nKi
+  uint16_T cf_nKi;                     /* Variable: cf_nKi (cruise control regler I Value)
                                         * Referenced by: '<S61>/cf_nKi'
                                         */
   uint16_T cf_nKiLimProt;              /* Variable: cf_nKiLimProt

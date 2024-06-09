@@ -249,6 +249,8 @@ void BLDC_Init(void) {
   rtP_Left.a_phaAdvMax          = PHASE_ADV_MAX << 4;                   // fixdt(1,16,4)
   rtP_Left.r_fieldWeakHi        = FIELD_WEAK_HI << 4;                   // fixdt(1,16,4)
   rtP_Left.r_fieldWeakLo        = FIELD_WEAK_LO << 4;                   // fixdt(1,16,4)
+  rtP_Left.cf_nKp               = CRUISE_CONTROL_P_DEFAULT;             // fixdt(0,16,12)
+  rtP_Left.cf_nKi               = CRUISE_CONTROL_I_DEFAULT;             // fixdt(0,16,16)
 
   rtP_Right                     = rtP_Left;     // Copy the Left motor parameters to the Right motor parameters
   rtP_Right.z_selPhaCurMeasABC  = 1;            // Right motor measured current phases {Blue, Yellow} = {iB, iC} -> do NOT change
@@ -1351,7 +1353,12 @@ void usart_process_sideboard(SerialSideboard *Sideboard_in, SerialSideboard *Sid
 void usart_process_config(SerialConfig *config_in) {
   uint16_t checksum;
   if (config_in->start == START_FRAME_CARCONFIGDATA) {
-    checksum = (uint16_t)(config_in->start ^ config_in->controlMode ^ config_in->controlType ^ config_in->maxRPM ^ config_in->curMax ^ config_in->fieldWeakEn ^ config_in->fieldWeakHi ^ config_in->fieldWeakLo ^ config_in->fieldWeakMax ^ config_in->phaAdvMax ^ config_in->cruiseCtrlTarget);
+    checksum = (uint16_t)(config_in->start ^ config_in->controlMode 
+                        ^ config_in->controlType ^ config_in->maxRPM 
+                        ^ config_in->curMax ^ config_in->fieldWeakEn 
+                        ^ config_in->fieldWeakHi ^ config_in->fieldWeakLo 
+                        ^ config_in->fieldWeakMax ^ config_in->phaAdvMax 
+                        ^ config_in->cruiseCtrlTarget ^ config_in->cruiseCtrlP ^ config_in->cruiseCtrlI);
     if (config_in->checksum == checksum) {
       ctrlModReqRaw = config_in->controlMode;
       rtP_Left.z_ctrlTypSel = rtP_Right.z_ctrlTypSel = config_in->controlType;
@@ -1365,6 +1372,9 @@ void usart_process_config(SerialConfig *config_in) {
       rtP_Left.r_fieldWeakLo = rtP_Right.r_fieldWeakLo = config_in->fieldWeakLo << 4;
       rtP_Left.id_fieldWeakMax =rtP_Right.id_fieldWeakMax = (config_in->fieldWeakMax * A2BIT_CONV) << 4;
       rtP_Left.a_phaAdvMax = rtP_Right.a_phaAdvMax = config_in->phaAdvMax << 4;
+      rtP_Left.cf_nKi = rtP_Right.cf_nKi = config_in->cruiseCtrlI;
+      rtP_Left.cf_nKp = rtP_Right.cf_nKp = config_in->cruiseCtrlP;
+      
       if(config_in->cruiseCtrlTarget > 0) {
         rtP_Left.n_cruiseMotTgt   = config_in->cruiseCtrlTarget;
         rtP_Right.n_cruiseMotTgt  = -config_in->cruiseCtrlTarget;

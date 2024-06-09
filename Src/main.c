@@ -128,6 +128,8 @@ typedef struct{
   int16_t   speedL_meas;
   int16_t   batVoltage;
   int16_t   cruiseCtrlTarget;
+  uint16_t  cruiseCtrlP; // cruise control Controller P value
+  uint16_t  cruiseCtrlI; // cruise control Controller I value
   int16_t   boardTemp;
   int16_t   currentDC;
   uint8_t   drivingBackwards;
@@ -541,6 +543,8 @@ int main(void) {
         Feedback.speedL_meas	    = (int16_t)rtY_Left.n_mot;
         Feedback.batVoltage	      = (int16_t)batVoltageCalib;
         Feedback.cruiseCtrlTarget = (int16_t)(rtP_Left.b_cruiseCtrlEna ? rtP_Left.n_cruiseMotTgt : 0);
+        Feedback.cruiseCtrlP      = (uint16_t) rtP_Left.cf_nKp; // cruise control Controller P value
+        Feedback.cruiseCtrlI      = (uint16_t) rtP_Left.cf_nKi; // cruise control Controller P value
         Feedback.boardTemp	      = (int16_t)board_temp_deg_c;
         Feedback.currentDC        = (int16_t) dc_curr;
         Feedback.drivingBackwards = (int8_t) BrakePedalState.current == STATE_DRIVE;
@@ -551,21 +555,19 @@ int main(void) {
                                   || ABS(rtY_Left.n_mot)  > (rtP_Left.n_fieldWeakAuthLo  >> 4)
                                   ); 
 
+        Feedback.checksum   = (uint16_t)(Feedback.start ^ Feedback.cmd1 ^ Feedback.cmd2 ^ Feedback.speedR_meas ^ Feedback.speedL_meas 
+                                        ^ Feedback.batVoltage ^ Feedback.cruiseCtrlTarget ^  Feedback.cruiseCtrlP ^ Feedback.cruiseCtrlI 
+                                        ^ Feedback.boardTemp ^ Feedback.currentDC ^ Feedback.drivingBackwards
+                                        ^ Feedback.revolutions_l ^ Feedback.revolutions_r ^ Feedback.overdrive);
+
+
         #if defined(FEEDBACK_SERIAL_USART2)
           if(__HAL_DMA_GET_COUNTER(huart2.hdmatx) == 0) {
-            Feedback.checksum   = (uint16_t)(Feedback.start ^ Feedback.cmd1 ^ Feedback.cmd2 ^ Feedback.speedR_meas ^ Feedback.speedL_meas 
-                                           ^ Feedback.batVoltage ^ Feedback.cruiseCtrlTarget ^ Feedback.boardTemp ^ Feedback.currentDC ^ Feedback.drivingBackwards
-                                           ^ Feedback.revolutions_l ^ Feedback.revolutions_r ^ Feedback.overdrive);
-
             HAL_UART_Transmit_DMA(&huart2, (uint8_t *)&Feedback, sizeof(Feedback));
           }
         #endif
         #if defined(FEEDBACK_SERIAL_USART3)
           if(__HAL_DMA_GET_COUNTER(huart3.hdmatx) == 0 ) {
-            Feedback.checksum   = (uint16_t)(Feedback.start ^ Feedback.cmd1 ^ Feedback.cmd2 ^ Feedback.speedR_meas ^ Feedback.speedL_meas 
-                                           ^ Feedback.batVoltage ^ Feedback.cruiseCtrlTarget ^ Feedback.boardTemp ^ Feedback.currentDC ^ Feedback.drivingBackwards
-                                           ^ Feedback.revolutions_l ^ Feedback.revolutions_r ^ Feedback.overdrive);
-
             HAL_UART_Transmit_DMA(&huart3, (uint8_t *)&Feedback, sizeof(Feedback));
           }
         #endif

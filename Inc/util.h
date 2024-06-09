@@ -68,6 +68,8 @@
        int16_t  fieldWeakMax;// Field weakening max current A(FOC)
        int16_t  phaAdvMax;   // Max Phase Adv angle Deg(SIN)
       uint16_t  cruiseCtrlTarget;
+      uint16_t  cruiseCtrlP; // cruise control Controller P value
+      uint16_t  cruiseCtrlI; // cruise control Controller I value
       uint16_t  checksum;
     } SerialConfig;
 #endif
