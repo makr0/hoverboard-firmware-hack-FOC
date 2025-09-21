@@ -178,7 +178,7 @@ static uint16_t rate = RATE; // Adjustable rate to support multiple drive modes 
 
 #ifdef MULTI_MODE_DRIVE
   static uint8_t drive_mode;
-  static uint16_t max_speed;
+  static uint16_t max_speed_input;
 #endif
 
 
@@ -226,27 +226,41 @@ int main(void) {
   int16_t board_temp_adcFilt  = adc_buffer.temp;
 
   #ifdef MULTI_MODE_DRIVE
-    if (adc_buffer.l_tx2 > inputBrake[0].min + 50 && adc_buffer.l_rx2 > inputAccel[0].min + 50) {
-      drive_mode = 2;
-      max_speed = MULTI_MODE_DRIVE_M3_MAX;
+    #define BRAKE_PRESSED adc_buffer.l_tx2 > inputBrake[0].min + 50
+    #define THROTTLE_RANGE (inputAccel[0].max - inputAccel[0].min)
+    #define THROTTLE_PRESSED_HALF ( adc_buffer.l_rx2 > inputAccel[0].min + 50 && adc_buffer.l_rx2 < inputAccel[0].min + (THROTTLE_RANGE/2) )
+    #define THROTTLE_PRESSED_FULL adc_buffer.l_rx2 > inputAccel[0].min + (THROTTLE_RANGE/2)
+    if(THROTTLE_PRESSED_FULL) {
+    // Race
+      drive_mode = 3;
+      max_speed_input = MULTI_MODE_DRIVE_M3_MAX;
       rate = MULTI_MODE_DRIVE_M3_RATE;
       rtP_Left.n_max = rtP_Right.n_max = MULTI_MODE_M3_N_MOT_MAX << 4;
       rtP_Left.i_max = rtP_Right.i_max = (MULTI_MODE_M3_I_MOT_MAX * A2BIT_CONV) << 4;
-    } else if (adc_buffer.l_tx2 > inputBrake[0].min + 50) {
+    } else if (THROTTLE_PRESSED_HALF) {
+    // Pro
+      drive_mode = 2;
+      max_speed_input = MULTI_MODE_DRIVE_M3_MAX;
+      rate = MULTI_MODE_DRIVE_M3_RATE;
+      rtP_Left.n_max = rtP_Right.n_max = MULTI_MODE_M3_N_MOT_MAX << 4;
+      rtP_Left.i_max = rtP_Right.i_max = (MULTI_MODE_M3_I_MOT_MAX * A2BIT_CONV) << 4;
+    } else if (BRAKE_PRESSED) {
+    // Medium
       drive_mode = 1;
-      max_speed = MULTI_MODE_DRIVE_M2_MAX;
+      max_speed_input = MULTI_MODE_DRIVE_M2_MAX;
       rate = MULTI_MODE_DRIVE_M2_RATE;
       rtP_Left.n_max = rtP_Right.n_max = MULTI_MODE_M2_N_MOT_MAX << 4;
       rtP_Left.i_max = rtP_Right.i_max = (MULTI_MODE_M2_I_MOT_MAX * A2BIT_CONV) << 4;
     } else {
+    // Beginner
       drive_mode = 0;
-      max_speed = MULTI_MODE_DRIVE_M1_MAX;
+      max_speed_input = MULTI_MODE_DRIVE_M1_MAX;
       rate = MULTI_MODE_DRIVE_M1_RATE;
       rtP_Left.n_max = rtP_Right.n_max = MULTI_MODE_M1_N_MOT_MAX << 4;
       rtP_Left.i_max = rtP_Right.i_max = (MULTI_MODE_M1_I_MOT_MAX * A2BIT_CONV) << 4;
     }
 
-    printf("Drive mode %i selected: max_speed:%i acc_rate:%i \r\n", drive_mode, max_speed, rate);
+    printf("Drive mode %i selected: max_speed:%i acc_rate:%i \r\n", drive_mode, max_speed_input, rate);
   #endif
 
   // Loop until button is released
@@ -255,7 +269,7 @@ int main(void) {
   #ifdef MULTI_MODE_DRIVE
     // Wait until triggers are released. Exit if timeout elapses (to unblock if the inputs are not calibrated)
     int iTimeout = 0;
-    while((adc_buffer.l_rx2 + adc_buffer.l_tx2) >= (inputBrake[0].min + inputAccel[0].min) && iTimeout++ < 300) {
+    while((THROTTLE_PRESSED_HALF || BRAKE_PRESSED) && iTimeout++ < 300) {
       HAL_Delay(10);
     }
   #endif
@@ -275,8 +289,15 @@ int main(void) {
       if (enable == 0 && !rtY_Left.z_errCode && !rtY_Right.z_errCode && 
           ABS(inputBrake[inIdx].cmd) < 50 && ABS(inputAccel[inIdx].cmd) < 50){
         #ifndef DESKTOP_MODE
-          beepShort(6);                     // make 2 beeps indicating the motor enable
-          beepShort(4); HAL_Delay(100);
+          #ifdef MULTI_MODE_DRIVE
+          if(drive_mode==3) {
+            poweronMelodyRace();
+          } else {
+            beepShort(6);                     // make 2 beeps indicating the motor enable
+            beepShort(4); 
+          }
+          #endif
+          HAL_Delay(100);
         #endif
         brakeFixdt = speedFixdt = 0;      // reset filters
         enable = 1;                       // enable motors
@@ -354,9 +375,10 @@ int main(void) {
       if (inIdx == CONTROL_ADC) {               // Only use use implementation below if pedals are in use (ADC input)
 
         #ifdef MULTI_MODE_DRIVE
-        if (speed >= max_speed) {
-          speed = max_speed;
+        if (speed >= max_speed_input) {
+          speed = max_speed_input;
         }
+        if(drive_mode==3) RacemodeStep(&speed,&brake);
         #endif
 
         if (!MultipleTapBrake.b_multipleTap) {  // Check driving direction

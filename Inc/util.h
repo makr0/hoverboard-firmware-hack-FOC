@@ -94,6 +94,8 @@ void UART_DisableRxErrors(UART_HandleTypeDef *huart);
 
 // General Functions
 void poweronMelody(void);
+void poweronMelodyRace(void);
+void RacemodeStep(int16_t *speed_input, int16_t *brake_input);
 void beepCount(uint8_t cnt, uint8_t freq, uint8_t pattern);
 void beepLong(uint8_t freq);
 void beepShort(uint8_t freq);

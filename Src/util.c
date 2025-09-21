@@ -433,6 +433,22 @@ void poweronMelody(void) {
     }
     buzzerFreq = 0;
 }
+void poweronMelodyRace(void) {
+  uint8_t Melody[5] = {8,16,3,5,9};
+    buzzerCount = 0;  // prevent interraction with beep counter
+    for (int i = 0; i < sizeof(Melody); i++) {
+      buzzerFreq = Melody[i];
+      HAL_Delay(150);
+    }
+    buzzerFreq = 0;
+}
+void RacemodeStep(int16_t *speed_input, int16_t *brake_input) {
+  if( *speed_input>900) {
+     *brake_input=-8500;
+     *speed_input=0;
+  }
+
+}
 
 void beepCount(uint8_t cnt, uint8_t freq, uint8_t pattern) {
     buzzerCount   = cnt;
@@ -1752,18 +1768,18 @@ void rateLimiter16(int16_t u, int16_t rate, int16_t *y) {
 }
 
 
-  /* mixerFcn(rtu_speed, rtu_steer, &rty_speedR, &rty_speedL); 
+  /* mixerFcn(rtu_speed, rtu_brake, &rty_speedR, &rty_speedL); 
   * Inputs:       rtu_speed, rtu_steer                  = fixdt(1,16,4)
   * Outputs:      rty_speedR, rty_speedL                = int16_t
   * Parameters:   SPEED_COEFFICIENT, STEER_COEFFICIENT  = fixdt(0,16,14)
   */
-void mixerFcn(int16_t rtu_speed, int16_t rtu_steer, int16_t *rty_speedR, int16_t *rty_speedL) {
+void mixerFcn(int16_t rtu_speed, int16_t rtu_brake, int16_t *rty_speedR, int16_t *rty_speedL) {
     int16_t prodSpeed;
     int16_t prodSteer;
     int32_t tmp;
 
     prodSpeed   = (int16_t)((rtu_speed * (int16_t)SPEED_COEFFICIENT) >> 14);
-    prodSteer   = (int16_t)((rtu_steer * (int16_t)STEER_COEFFICIENT) >> 14);
+    prodSteer   = (int16_t)((rtu_brake * (int16_t)STEER_COEFFICIENT) >> 14);
 
     tmp         = prodSpeed - prodSteer;  
     tmp         = CLAMP(tmp, -32768, 32767);  // Overflow protection
